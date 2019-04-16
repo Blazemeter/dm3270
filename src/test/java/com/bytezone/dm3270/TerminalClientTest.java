@@ -1,8 +1,15 @@
 package com.bytezone.dm3270;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import com.bytezone.dm3270.commands.AIDCommand;
+import com.bytezone.dm3270.display.Field;
+import com.bytezone.dm3270.display.Screen;
+import com.bytezone.dm3270.display.ScreenContext;
+import com.bytezone.dm3270.display.ScreenPosition;
 import com.google.common.base.Charsets;
 import com.google.common.io.Resources;
 import java.awt.Point;
@@ -12,6 +19,9 @@ import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.security.cert.X509Certificate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -21,6 +31,7 @@ import java.util.concurrent.TimeoutException;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -28,6 +39,7 @@ import org.junit.Test;
 import org.junit.rules.TestRule;
 import org.junit.rules.TestWatcher;
 import org.junit.runner.Description;
+import org.mockito.stubbing.Answer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import us.abstracta.wiresham.Flow;
@@ -38,7 +50,8 @@ public class TerminalClientTest {
   private static final Logger LOG = LoggerFactory.getLogger(TerminalClientTest.class);
   private static final long TIMEOUT_MILLIS = 10000;
   private static final String SERVICE_HOST = "localhost";
-
+  private Screen screenMock = mock(Screen.class);
+  private ScreenContext screenContextMock = mock(ScreenContext.class);
   private VirtualTcpService service = new VirtualTcpService();
   private TerminalClient client;
   private ExceptionWaiter exceptionWaiter;
@@ -109,7 +122,7 @@ public class TerminalClientTest {
   private String getResourceFilePath(String resourcePath) {
     return getClass().getResource(resourcePath).getFile();
   }
-
+  
   @After
   public void teardown() throws Exception {
     client.disconnect();
@@ -168,16 +181,16 @@ public class TerminalClientTest {
     SSLContext sslContext = SSLContext.getInstance("TLS");
     TrustManager trustManager = new X509TrustManager() {
 
-      public java.security.cert.X509Certificate[] getAcceptedIssuers() {
+      public X509Certificate[] getAcceptedIssuers() {
         return new X509Certificate[0];
       }
 
       public void checkClientTrusted(
-          java.security.cert.X509Certificate[] certs, String authType) {
+          X509Certificate[] certs, String authType) {
       }
 
       public void checkServerTrusted(
-          java.security.cert.X509Certificate[] certs, String authType) {
+          X509Certificate[] certs, String authType) {
       }
     };
     sslContext.init(null, new TrustManager[]{trustManager},
@@ -349,10 +362,194 @@ public class TerminalClientTest {
 
     setServiceFlowFromFile("/sscplu-login.yml");
     service.start();
-
+    
     client = new TerminalClient();
     client.setUsesExtended3270(true);
     connectClient();
   }
+//TODO .getField before connect to it shouldThrowSomethingWhenGetFieldBeforeConnect
+  @Test
+  public void shouldGetCorrectFieldsWhenGetFields() throws Exception {
+    awaitKeyboardUnlock();
+    sendUserFieldByCoord();
+    awaitKeyboardUnlock();
+    List<com.bytezone.dm3270.display.Field> list2 = client.getFields();
+    
+    ScreenPosition screenPosition = new ScreenPosition(0, screenContextMock);
+    
+    when(screenMock.getScreenPosition(0)).thenAnswer((Answer) invocationOnMock -> screenPosition);
+    
+    com.bytezone.dm3270.display.Field field = new com.bytezone.dm3270.display.Field(screenMock, Collections.singletonList(screenPosition));
+    
+    assertEquals(list2.get(0), field);
+    
+  }
+  
+  private List<Field> expectedFields() {
+    ScreenBuilder screenBuilder = new ScreenBuilder()
+        .withField(new FieldBuilder( "------------------------------- TSO/E LOGON ----------------" +
+            "-------------------").withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder("                                                             " +
+            "                  ").withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder("                                                             " +
+            "                     ").withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder("Enter LOGON parameters below:                  ")
+            .withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder("RACF LOGON parameters:                                       " +
+            "                                                 ")
+            .withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder(" Userid    ===>"))
+        .withField(new FieldBuilder("TESTUSR "))
+        .withField(new FieldBuilder("                      ").withNumeric())
+        .withField(new FieldBuilder(" Seclabel     ===>").withNumeric().withHidden())
+        .withField(new FieldBuilder("        ").withNumeric().withHidden())
+        .withField(new FieldBuilder("                                                             " +
+            "                      ").withNumeric())
+        .withField(new FieldBuilder(" Password  ===>"))
+        .withField(new FieldBuilder("        ").withNotProtected().withHidden())
+        .withField(new FieldBuilder("                      ").withNumeric())
+        .withField(new FieldBuilder(" New Password ===>"))
+        .withField(new FieldBuilder("        ").withNotProtected().withHidden())
+        .withField(new FieldBuilder("                                                             " +
+            "                      ").withNumeric())
+        .withField(new FieldBuilder(" Procedure ===>"))
+        .withField(new FieldBuilder("PROC394 ").withNotProtected()
+            .withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder("                      ").withNumeric())
+        .withField(new FieldBuilder(" Group Ident  ===>"))
+        .withField(new FieldBuilder("        ").withNotProtected()
+            .withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder("                                                             " +
+            "                      ").withNumeric())
+        .withField(new FieldBuilder(" Acct Nmbr ===>"))
+        .withField(new FieldBuilder("1000000                                 ").withNotProtected()
+            .withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder("                                                             " +
+            "                                         ").withNumeric())
+        .withField(new FieldBuilder( " Size      ===>"))
+        .withField(new FieldBuilder( "4096   ").withNotProtected()
+            .withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder( "                                                            " +
+            "                                                                           ").withNumeric())
+        .withField(new FieldBuilder( " Perform   ===>"))
+        .withField(new FieldBuilder( "   ").withNotProtected()
+            .withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder( "                                                            " +
+            "                                                                               "))
+        .withField(new FieldBuilder( " Command   ===>"))
+        .withField(new FieldBuilder( "                                                            " +
+            "                    ").withNotProtected().withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder( "                                                            " +
+            "   ").withNumeric())
+        .withField(new FieldBuilder( "Enter an 'S' before each option desired below:")
+            .withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder( "                                    "))
+        .withField(new FieldBuilder( " ").withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder( " ").withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder( "-Nomail").withNumeric())
+        .withField(new FieldBuilder( "   "))
+        .withField(new FieldBuilder( " ").withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder( " ").withNotProtected()
+            .withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder( "-Nonotice").withNumeric())
+        .withField(new FieldBuilder( "  "))
+        .withField(new FieldBuilder( " ").withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder( " ").withNotProtected()
+            .withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder( "-Reconnect").withNumeric())
+        .withField(new FieldBuilder( "  "))
+        .withField(new FieldBuilder( " ").withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder( " ").withNotProtected()
+            .withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder( "-OIDcard ").withNumeric())
+        .withField(new FieldBuilder( "                                                             " +
+            "                          "))
+        .withField(new FieldBuilder( "PF1/PF13 ==> Help    PF3/PF15 ==> Logoff    PA1 ==> Attention" +
+            "    PA2 ==> Reshow").withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder( "You may request specific help information by entering a '?' in" +
+            " any entry field ").withHighIntensity().withSelectorPenDetectable());
+    return screenBuilder.build();
+  }
 
+  private static final class ScreenBuilder {
+    
+    private final List<Field> fields = new ArrayList<>();
+    private Field lastField = null;
+    
+    
+    private ScreenBuilder withField(FieldBuilder builder) {
+      Field currField = lastField != null ? builder.withStartPosition(lastField.getFirstLocation()
+          + lastField.getText().length()).build() : builder.build();
+      fields.add(currField);
+      lastField = currField;
+      return this;
+    }
+    
+    private List<Field> build() {
+      return fields;
+    }
+    
+  }
+
+  private static final class FieldBuilder {
+    private int startPosition;
+    private String text;
+    private boolean isProtected = true;
+    private boolean isNumeric = false;
+    private boolean isModified = false;
+    private boolean isExtended = false;
+    private boolean userModified = false;
+    private boolean isHidden = false;
+    private boolean isHighIntensity = false;
+    private boolean selectorPenDetectable = false;
+    
+    FieldBuilder(String text) {
+      
+    }
+    
+    private FieldBuilder withStartPosition(int pos) {
+      this.startPosition = pos;
+      return this;
+    }
+
+    private FieldBuilder withNotProtected() {
+      isProtected = false;
+      return this;
+    }
+
+    private FieldBuilder withNumeric() {
+      isNumeric = true;
+      return this;
+    }
+
+    private FieldBuilder withModified() {
+      isModified = true;
+      return this;
+    }
+
+    private FieldBuilder withHidden() {
+      isHidden = true;
+      return this;
+    }
+
+    private FieldBuilder withHighIntensity() {
+      isHighIntensity = true;
+      return this;
+    }
+    private FieldBuilder withUserModified() {
+      userModified = true;
+      return this;
+    }private FieldBuilder withSelectorPenDetectable() {
+      selectorPenDetectable = true;
+      return this;
+    }private FieldBuilder withExtended() {
+      isHighIntensity = true;
+      return this;
+    }
+    
+    private Field build() {
+      return new Field(null, null);
+    }
+  
+  }
 }
