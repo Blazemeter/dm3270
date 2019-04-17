@@ -1,10 +1,6 @@
 package com.bytezone.dm3270;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.Assert.assertEquals;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
-
+import com.bytezone.dm3270.attributes.StartFieldAttribute;
 import com.bytezone.dm3270.commands.AIDCommand;
 import com.bytezone.dm3270.display.Field;
 import com.bytezone.dm3270.display.Screen;
@@ -12,7 +8,22 @@ import com.bytezone.dm3270.display.ScreenContext;
 import com.bytezone.dm3270.display.ScreenPosition;
 import com.google.common.base.Charsets;
 import com.google.common.io.Resources;
-import java.awt.Point;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TestRule;
+import org.junit.rules.TestWatcher;
+import org.junit.runner.Description;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import us.abstracta.wiresham.Flow;
+import us.abstracta.wiresham.VirtualTcpService;
+
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
+import java.awt.*;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -28,22 +39,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509TrustManager;
 
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.TestRule;
-import org.junit.rules.TestWatcher;
-import org.junit.runner.Description;
-import org.mockito.stubbing.Answer;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import us.abstracta.wiresham.Flow;
-import us.abstracta.wiresham.VirtualTcpService;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.mockito.Mockito.mock;
 
 public class TerminalClientTest {
 
@@ -122,7 +121,7 @@ public class TerminalClientTest {
   private String getResourceFilePath(String resourcePath) {
     return getClass().getResource(resourcePath).getFile();
   }
-  
+
   @After
   public void teardown() throws Exception {
     client.disconnect();
@@ -193,7 +192,7 @@ public class TerminalClientTest {
           X509Certificate[] certs, String authType) {
       }
     };
-    sslContext.init(null, new TrustManager[]{trustManager},
+    sslContext.init(null, new TrustManager[] {trustManager},
         new SecureRandom());
     return sslContext;
   }
@@ -362,32 +361,27 @@ public class TerminalClientTest {
 
     setServiceFlowFromFile("/sscplu-login.yml");
     service.start();
-    
+
     client = new TerminalClient();
     client.setUsesExtended3270(true);
     connectClient();
   }
-//TODO .getField before connect to it shouldThrowSomethingWhenGetFieldBeforeConnect
+
+  //TODO .getField before connect to it shouldThrowSomethingWhenGetFieldBeforeConnect
   @Test
   public void shouldGetCorrectFieldsWhenGetFields() throws Exception {
     awaitKeyboardUnlock();
     sendUserFieldByCoord();
     awaitKeyboardUnlock();
-    List<com.bytezone.dm3270.display.Field> list2 = client.getFields();
-    
-    ScreenPosition screenPosition = new ScreenPosition(0, screenContextMock);
-    
-    when(screenMock.getScreenPosition(0)).thenAnswer((Answer) invocationOnMock -> screenPosition);
-    
-    com.bytezone.dm3270.display.Field field = new com.bytezone.dm3270.display.Field(screenMock, Collections.singletonList(screenPosition));
-    
-    assertEquals(list2.get(0), field);
+    List<Field> list2 = client.getFields();
+    List<Field> list = expectedFields();
+    assertEquals(list2, list);
     
   }
-  
+
   private List<Field> expectedFields() {
     ScreenBuilder screenBuilder = new ScreenBuilder()
-        .withField(new FieldBuilder( "------------------------------- TSO/E LOGON ----------------" +
+        .withField(new FieldBuilder("------------------------------- TSO/E LOGON ----------------" +
             "-------------------").withHighIntensity().withSelectorPenDetectable())
         .withField(new FieldBuilder("                                                             " +
             "                  ").withHighIntensity().withSelectorPenDetectable())
@@ -426,57 +420,56 @@ public class TerminalClientTest {
             .withHighIntensity().withSelectorPenDetectable())
         .withField(new FieldBuilder("                                                             " +
             "                                         ").withNumeric())
-        .withField(new FieldBuilder( " Size      ===>"))
-        .withField(new FieldBuilder( "4096   ").withNotProtected()
+        .withField(new FieldBuilder(" Size      ===>"))
+        .withField(new FieldBuilder("4096   ").withNotProtected()
             .withHighIntensity().withSelectorPenDetectable())
-        .withField(new FieldBuilder( "                                                            " +
+        .withField(new FieldBuilder("                                                            " +
             "                                                                           ").withNumeric())
-        .withField(new FieldBuilder( " Perform   ===>"))
-        .withField(new FieldBuilder( "   ").withNotProtected()
+        .withField(new FieldBuilder(" Perform   ===>"))
+        .withField(new FieldBuilder("   ").withNotProtected()
             .withHighIntensity().withSelectorPenDetectable())
-        .withField(new FieldBuilder( "                                                            " +
+        .withField(new FieldBuilder("                                                            " +
             "                                                                               "))
-        .withField(new FieldBuilder( " Command   ===>"))
-        .withField(new FieldBuilder( "                                                            " +
+        .withField(new FieldBuilder(" Command   ===>"))
+        .withField(new FieldBuilder("                                                            " +
             "                    ").withNotProtected().withHighIntensity().withSelectorPenDetectable())
-        .withField(new FieldBuilder( "                                                            " +
+        .withField(new FieldBuilder("                                                            " +
             "   ").withNumeric())
-        .withField(new FieldBuilder( "Enter an 'S' before each option desired below:")
+        .withField(new FieldBuilder("Enter an 'S' before each option desired below:")
             .withHighIntensity().withSelectorPenDetectable())
-        .withField(new FieldBuilder( "                                    "))
-        .withField(new FieldBuilder( " ").withHighIntensity().withSelectorPenDetectable())
-        .withField(new FieldBuilder( " ").withHighIntensity().withSelectorPenDetectable())
-        .withField(new FieldBuilder( "-Nomail").withNumeric())
-        .withField(new FieldBuilder( "   "))
-        .withField(new FieldBuilder( " ").withHighIntensity().withSelectorPenDetectable())
-        .withField(new FieldBuilder( " ").withNotProtected()
+        .withField(new FieldBuilder("                                    "))
+        .withField(new FieldBuilder(" ").withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder(" ").withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder("-Nomail").withNumeric())
+        .withField(new FieldBuilder("   "))
+        .withField(new FieldBuilder(" ").withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder(" ").withNotProtected()
             .withHighIntensity().withSelectorPenDetectable())
-        .withField(new FieldBuilder( "-Nonotice").withNumeric())
-        .withField(new FieldBuilder( "  "))
-        .withField(new FieldBuilder( " ").withHighIntensity().withSelectorPenDetectable())
-        .withField(new FieldBuilder( " ").withNotProtected()
+        .withField(new FieldBuilder("-Nonotice").withNumeric())
+        .withField(new FieldBuilder("  "))
+        .withField(new FieldBuilder(" ").withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder(" ").withNotProtected()
             .withHighIntensity().withSelectorPenDetectable())
-        .withField(new FieldBuilder( "-Reconnect").withNumeric())
-        .withField(new FieldBuilder( "  "))
-        .withField(new FieldBuilder( " ").withHighIntensity().withSelectorPenDetectable())
-        .withField(new FieldBuilder( " ").withNotProtected()
+        .withField(new FieldBuilder("-Reconnect").withNumeric())
+        .withField(new FieldBuilder("  "))
+        .withField(new FieldBuilder(" ").withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder(" ").withNotProtected()
             .withHighIntensity().withSelectorPenDetectable())
-        .withField(new FieldBuilder( "-OIDcard ").withNumeric())
-        .withField(new FieldBuilder( "                                                             " +
+        .withField(new FieldBuilder("-OIDcard ").withNumeric())
+        .withField(new FieldBuilder("                                                             " +
             "                          "))
-        .withField(new FieldBuilder( "PF1/PF13 ==> Help    PF3/PF15 ==> Logoff    PA1 ==> Attention" +
+        .withField(new FieldBuilder("PF1/PF13 ==> Help    PF3/PF15 ==> Logoff    PA1 ==> Attention" +
             "    PA2 ==> Reshow").withHighIntensity().withSelectorPenDetectable())
-        .withField(new FieldBuilder( "You may request specific help information by entering a '?' in" +
+        .withField(new FieldBuilder("You may request specific help information by entering a '?' in" +
             " any entry field ").withHighIntensity().withSelectorPenDetectable());
     return screenBuilder.build();
   }
 
   private static final class ScreenBuilder {
-    
+
     private final List<Field> fields = new ArrayList<>();
     private Field lastField = null;
-    
-    
+
     private ScreenBuilder withField(FieldBuilder builder) {
       Field currField = lastField != null ? builder.withStartPosition(lastField.getFirstLocation()
           + lastField.getText().length()).build() : builder.build();
@@ -484,29 +477,27 @@ public class TerminalClientTest {
       lastField = currField;
       return this;
     }
-    
+
     private List<Field> build() {
       return fields;
     }
     
   }
 
-  private static final class FieldBuilder {
+  private final class FieldBuilder {
     private int startPosition;
     private String text;
     private boolean isProtected = true;
     private boolean isNumeric = false;
     private boolean isModified = false;
-    private boolean isExtended = false;
-    private boolean userModified = false;
     private boolean isHidden = false;
     private boolean isHighIntensity = false;
     private boolean selectorPenDetectable = false;
-    
+
     FieldBuilder(String text) {
-      
+
     }
-    
+
     private FieldBuilder withStartPosition(int pos) {
       this.startPosition = pos;
       return this;
@@ -536,20 +527,54 @@ public class TerminalClientTest {
       isHighIntensity = true;
       return this;
     }
-    private FieldBuilder withUserModified() {
-      userModified = true;
-      return this;
-    }private FieldBuilder withSelectorPenDetectable() {
+    
+
+    private FieldBuilder withSelectorPenDetectable() {
       selectorPenDetectable = true;
       return this;
-    }private FieldBuilder withExtended() {
-      isHighIntensity = true;
-      return this;
+    }
+
+    private Field build() {
+      return new Field(TerminalClientTest.this.screenMock, buildScreenPositions());
     }
     
-    private Field build() {
-      return new Field(null, null);
+    private List<ScreenPosition> buildScreenPositions() {
+      List<ScreenPosition> screenPositions = null;
+      ScreenPosition screenPosition;
+      for (Field f : expectedFields()) {
+        int firstPosition = f.getFirstLocation();
+        for (int i = 0; i < f.getText().length(); i++) {
+          screenPositions.add(screenPosition = new ScreenPosition(i + firstPosition, screenContextMock));
+          screenPosition.setChar(f.getByteAt(i));
+          screenPosition.setStartField(buildStartFieldAttribute());
+          StartFieldAttribute startFieldAttribute = buildStartFieldAttribute();
+          screenPosition.setStartField(startFieldAttribute);
+        }
+      }
+
+      return screenPositions;
     }
-  
+
+    private StartFieldAttribute buildStartFieldAttribute() {
+      byte b = 0;
+      if (isProtected) {
+        b |= 0x20;
+      }
+      if (isNumeric) {
+        b |= 0x10;
+      }
+      if (isModified) {
+        b |= 0x01;
+      }
+      if (isHighIntensity) {
+        b |= 0x08;
+      } else if (isHidden) {
+        b |= 0x0C;
+      } else if (selectorPenDetectable){
+        b |= 0x04;
+      }
+      return new StartFieldAttribute(b);
+    }
   }
+  
 }
