@@ -8,6 +8,7 @@ import com.bytezone.dm3270.display.ScreenContext;
 import com.bytezone.dm3270.display.ScreenPosition;
 import com.google.common.base.Charsets;
 import com.google.common.io.Resources;
+import java.io.UnsupportedEncodingException;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -17,6 +18,8 @@ import org.junit.rules.TestWatcher;
 import org.junit.runner.Description;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
+import org.mockito.invocation.InvocationOnMock;
+import org.mockito.stubbing.Answer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import us.abstracta.wiresham.Flow;
@@ -44,7 +47,9 @@ import java.util.concurrent.TimeoutException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.Assert.assertEquals;
+import static org.mockito.Matchers.anyInt;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 public class TerminalClientTest {
 
@@ -371,11 +376,12 @@ public class TerminalClientTest {
 
   @Test
   public void shouldGetCorrectFieldsWhenGetFields() throws Exception {
+    when(screenMock.validate(anyInt())).thenAnswer(
+        (Answer<Integer>) invocationOnMock -> (Integer) invocationOnMock.getArguments()[0]);
     awaitKeyboardUnlock();
     sendUserFieldByCoord();
     awaitKeyboardUnlock();
     assertEquals(expectedFields(), client.getFields());
-    
   }
 
   private List<Field> expectedFields() {
@@ -392,7 +398,7 @@ public class TerminalClientTest {
             "                                                 ")
             .withHighIntensity().withSelectorPenDetectable())
         .withField(new FieldBuilder(" Userid    ===>"))
-        .withField(new FieldBuilder("TESTUSR "))
+        .withField(new FieldBuilder("TESTUSR ").withHighIntensity())
         .withField(new FieldBuilder("                      ").withNumeric())
         .withField(new FieldBuilder(" Seclabel     ===>").withNumeric().withHidden())
         .withField(new FieldBuilder("        ").withNumeric().withHidden())
@@ -428,7 +434,7 @@ public class TerminalClientTest {
         .withField(new FieldBuilder("   ").withNotProtected()
             .withHighIntensity().withSelectorPenDetectable())
         .withField(new FieldBuilder("                                                            " +
-            "                                                                               "))
+            "                                                                               ").withNumeric())
         .withField(new FieldBuilder(" Command   ===>"))
         .withField(new FieldBuilder("                                                            " +
             "                    ").withNotProtected().withHighIntensity().withSelectorPenDetectable())
@@ -438,7 +444,7 @@ public class TerminalClientTest {
             .withHighIntensity().withSelectorPenDetectable())
         .withField(new FieldBuilder("                                    "))
         .withField(new FieldBuilder(" ").withHighIntensity().withSelectorPenDetectable())
-        .withField(new FieldBuilder(" ").withHighIntensity().withSelectorPenDetectable())
+        .withField(new FieldBuilder(" ").withNotProtected().withHighIntensity().withSelectorPenDetectable())
         .withField(new FieldBuilder("-Nomail").withNumeric())
         .withField(new FieldBuilder("   "))
         .withField(new FieldBuilder(" ").withHighIntensity().withSelectorPenDetectable())
@@ -480,7 +486,7 @@ public class TerminalClientTest {
     private List<Field> build() {
       return fields;
     }
-    
+
   }
 
   private final class FieldBuilder {
@@ -493,7 +499,7 @@ public class TerminalClientTest {
     private boolean isModified = false;
     private boolean selectorPenDetectable = false;
 
-    FieldBuilder(String text) {
+    private FieldBuilder(String text) {
       this.text = text;
     }
 
@@ -521,12 +527,12 @@ public class TerminalClientTest {
       isModified = true;
       return this;
     }
-    
+
     private FieldBuilder withHighIntensity() {
       isHighIntensity = true;
       return this;
     }
-    
+
 
     private FieldBuilder withSelectorPenDetectable() {
       selectorPenDetectable = true;
@@ -534,16 +540,21 @@ public class TerminalClientTest {
     }
 
     private Field build() {
-      List<ScreenPosition> positions = new ArrayList<>();
-      for (int i=0; i<=text.length(); i++) {
-        positions.add(new ScreenPosition(startPosition + i, screenContextMock));
+      try {
+        List<ScreenPosition> positions = new ArrayList<>();
+        for (int i = 0; i <= text.length(); i++) {
+          positions.add(new ScreenPosition(startPosition + i, screenContextMock));
+        }
+        positions.get(0).setStartField(buildStartFieldAttribute());
+        Field f = new Field(TerminalClientTest.this.screenMock, positions);
+        f.setText(text.getBytes("CP1047"));
+        return f;
+      } catch (UnsupportedEncodingException e) {
+        // As this is not expected to happen, we just throw RuntimeException.
+        throw new RuntimeException(e);
       }
-      positions.get(0).setStartField(buildStartFieldAttribute());
-      Field f = new Field(TerminalClientTest.this.screenMock, positions);
-      f.setText(text);
-      return f;
     }
-    
+
     private StartFieldAttribute buildStartFieldAttribute() {
       byte b = 0;
       if (isProtected) {
@@ -565,5 +576,5 @@ public class TerminalClientTest {
       return new StartFieldAttribute(b);
     }
   }
-  
+
 }
