@@ -196,13 +196,13 @@ public class Field implements Iterable<ScreenPosition> {
     Field that = (Field) o;
     return startPosition == that.startPosition &&
         endPosition == that.endPosition &&
-        startFieldAttribute.getAcronym().equals(that.startFieldAttribute.getAcronym()) &&
-        startFieldAttribute.isVisible() == that.startFieldAttribute.isVisible();
+        startFieldAttribute.getAcronym().equals(that.startFieldAttribute.getAcronym()) && 
+        getText().equals(that.getText());
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(startPosition, endPosition, startFieldAttribute);
+    return Objects.hash(startPosition, endPosition, startFieldAttribute.getAcronym(), getText());
   }
 
   @Override

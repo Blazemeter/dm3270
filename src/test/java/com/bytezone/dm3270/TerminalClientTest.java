@@ -15,6 +15,8 @@ import org.junit.Test;
 import org.junit.rules.TestRule;
 import org.junit.rules.TestWatcher;
 import org.junit.runner.Description;
+import org.junit.runner.RunWith;
+import org.mockito.Mock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import us.abstracta.wiresham.Flow;
@@ -367,15 +369,12 @@ public class TerminalClientTest {
     connectClient();
   }
 
-  //TODO .getField before connect to it shouldThrowSomethingWhenGetFieldBeforeConnect
   @Test
   public void shouldGetCorrectFieldsWhenGetFields() throws Exception {
     awaitKeyboardUnlock();
     sendUserFieldByCoord();
     awaitKeyboardUnlock();
-    List<Field> list2 = client.getFields();
-    List<Field> list = expectedFields();
-    assertEquals(list2, list);
+    assertEquals(expectedFields(), client.getFields());
     
   }
 
@@ -489,13 +488,13 @@ public class TerminalClientTest {
     private String text;
     private boolean isProtected = true;
     private boolean isNumeric = false;
-    private boolean isModified = false;
     private boolean isHidden = false;
     private boolean isHighIntensity = false;
+    private boolean isModified = false;
     private boolean selectorPenDetectable = false;
 
     FieldBuilder(String text) {
-
+      this.text = text;
     }
 
     private FieldBuilder withStartPosition(int pos) {
@@ -513,16 +512,16 @@ public class TerminalClientTest {
       return this;
     }
 
-    private FieldBuilder withModified() {
-      isModified = true;
-      return this;
-    }
-
     private FieldBuilder withHidden() {
       isHidden = true;
       return this;
     }
 
+    private FieldBuilder withModified() {
+      isModified = true;
+      return this;
+    }
+    
     private FieldBuilder withHighIntensity() {
       isHighIntensity = true;
       return this;
@@ -535,26 +534,16 @@ public class TerminalClientTest {
     }
 
     private Field build() {
-      return new Field(TerminalClientTest.this.screenMock, buildScreenPositions());
+      List<ScreenPosition> positions = new ArrayList<>();
+      for (int i=0; i<=text.length(); i++) {
+        positions.add(new ScreenPosition(startPosition + i, screenContextMock));
+      }
+      positions.get(0).setStartField(buildStartFieldAttribute());
+      Field f = new Field(TerminalClientTest.this.screenMock, positions);
+      f.setText(text);
+      return f;
     }
     
-    private List<ScreenPosition> buildScreenPositions() {
-      List<ScreenPosition> screenPositions = null;
-      ScreenPosition screenPosition;
-      for (Field f : expectedFields()) {
-        int firstPosition = f.getFirstLocation();
-        for (int i = 0; i < f.getText().length(); i++) {
-          screenPositions.add(screenPosition = new ScreenPosition(i + firstPosition, screenContextMock));
-          screenPosition.setChar(f.getByteAt(i));
-          screenPosition.setStartField(buildStartFieldAttribute());
-          StartFieldAttribute startFieldAttribute = buildStartFieldAttribute();
-          screenPosition.setStartField(startFieldAttribute);
-        }
-      }
-
-      return screenPositions;
-    }
-
     private StartFieldAttribute buildStartFieldAttribute() {
       byte b = 0;
       if (isProtected) {
