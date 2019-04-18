@@ -60,6 +60,9 @@ public class TerminalClientTest {
   private ExceptionWaiter exceptionWaiter;
   private ScheduledExecutorService stableTimeoutExecutor = Executors
       .newSingleThreadScheduledExecutor();
+  @Mock
+  private Screen screenMock;
+  
   @Rule
   public TestRule watchman = new TestWatcher() {
     @Override
@@ -130,9 +133,6 @@ public class TerminalClientTest {
     client.disconnect();
     service.stop(TIMEOUT_MILLIS);
   }
-  @Mock
-  private Screen screenMock;
-  private ScreenContext screenContextMock;
   
   @Test
   public void shouldGetUnlockedKeyboardWhenConnect() throws Exception {
@@ -542,7 +542,7 @@ public class TerminalClientTest {
       try {
         List<ScreenPosition> positions = new ArrayList<>();
         for (int i = 0; i <= text.length(); i++) {
-          positions.add(new ScreenPosition(startPosition + i, screenContextMock));
+          positions.add(new ScreenPosition(startPosition + i, null));
         }
         positions.get(0).setStartField(buildStartFieldAttribute());
         Field f = new Field(TerminalClientTest.this.screenMock, positions);
