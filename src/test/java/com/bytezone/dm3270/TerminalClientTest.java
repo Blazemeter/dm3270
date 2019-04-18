@@ -18,7 +18,7 @@ import org.junit.rules.TestWatcher;
 import org.junit.runner.Description;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
-import org.mockito.invocation.InvocationOnMock;
+import org.mockito.runners.MockitoJUnitRunner;
 import org.mockito.stubbing.Answer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,7 +36,6 @@ import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
@@ -48,22 +47,19 @@ import java.util.concurrent.TimeoutException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.Matchers.anyInt;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+@RunWith(MockitoJUnitRunner.class)
 public class TerminalClientTest {
 
   private static final Logger LOG = LoggerFactory.getLogger(TerminalClientTest.class);
   private static final long TIMEOUT_MILLIS = 10000;
   private static final String SERVICE_HOST = "localhost";
-  private Screen screenMock = mock(Screen.class);
-  private ScreenContext screenContextMock = mock(ScreenContext.class);
   private VirtualTcpService service = new VirtualTcpService();
   private TerminalClient client;
   private ExceptionWaiter exceptionWaiter;
   private ScheduledExecutorService stableTimeoutExecutor = Executors
       .newSingleThreadScheduledExecutor();
-
   @Rule
   public TestRule watchman = new TestWatcher() {
     @Override
@@ -134,7 +130,10 @@ public class TerminalClientTest {
     client.disconnect();
     service.stop(TIMEOUT_MILLIS);
   }
-
+  @Mock
+  private Screen screenMock;
+  private ScreenContext screenContextMock;
+  
   @Test
   public void shouldGetUnlockedKeyboardWhenConnect() throws Exception {
     awaitKeyboardUnlock();
@@ -373,7 +372,7 @@ public class TerminalClientTest {
     client.setUsesExtended3270(true);
     connectClient();
   }
-
+  
   @Test
   public void shouldGetCorrectFieldsWhenGetFields() throws Exception {
     when(screenMock.validate(anyInt())).thenAnswer(
