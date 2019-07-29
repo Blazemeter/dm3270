@@ -12,6 +12,7 @@ import com.bytezone.dm3270.display.ScreenPosition;
 import com.bytezone.dm3270.streams.TelnetState;
 import com.bytezone.dm3270.utilities.Site;
 import java.awt.Point;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
@@ -140,9 +141,28 @@ public class TerminalClient {
   public void setFieldTextByLabel(String lbl, String text) {
     Field field = findFieldPositionByLabel(lbl);
     if (field == null) {
-      throw new IllegalArgumentException("Invalid field label: " + lbl);
+      setLabelWithoutFields(lbl, text);
+    } else {
+      setFieldText(field, text);
     }
-    setFieldText(field, text);
+  }
+
+  private void setLabelWithoutFields(String label, String text) {
+    String screenText = getScreenText();
+    int labelPos = screenText.indexOf(label);
+    int finalPos = screenText.indexOf(buildBlankString(text.length()), labelPos);
+    Field field = new Field(screen, Collections.singletonList(new ScreenPosition(finalPos, null)));
+    field.setText(text);
+    screen.getScreenCursor().moveTo(finalPos + text.length());
+
+  }
+
+  private String buildBlankString(int length) {
+    StringBuilder str = new StringBuilder();
+    for (int i = 0; i < length; i++) {
+      str.append(' ');
+    }
+    return str.toString();
   }
 
   private Field findFieldPositionByLabel(String label) {
