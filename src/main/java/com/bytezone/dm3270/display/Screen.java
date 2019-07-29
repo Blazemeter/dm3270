@@ -9,11 +9,13 @@ import com.bytezone.dm3270.commands.Command;
 import com.bytezone.dm3270.orders.BufferAddress;
 import com.bytezone.dm3270.streams.TelnetState;
 import com.bytezone.dm3270.structuredfields.SetReplyModeSF;
+import com.bytezone.dm3270.utilities.CharsetHelper;
 
 import java.io.UnsupportedEncodingException;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -181,7 +183,7 @@ public class Screen implements DisplayScreen {
 
   private byte[] getTextBytes(String text) {
     try {
-      return text.getBytes("CP1047");
+      return text.getBytes(CharsetHelper.getCharset());
     } catch (UnsupportedEncodingException e) {
       throw new RuntimeException(e);
     }

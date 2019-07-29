@@ -1,5 +1,6 @@
 package com.bytezone.dm3270.replyfield;
 
+import com.bytezone.dm3270.utilities.CharsetHelper;
 import com.bytezone.dm3270.utilities.Dm3270Utility;
 
 import java.io.UnsupportedEncodingException;
@@ -15,11 +16,11 @@ public class RPQNames extends QueryReplyField {
     assert data[1] == RPQ_NAMES_REPLY;
 
     try {
-      deviceType = new String(data, 2, 4, "CP1047");
+      deviceType = new String(data, 2, 4, CharsetHelper.getCharset());
       model = Dm3270Utility.unsignedLong(data, 6);
       int len = (data[10] & 0xFF) - 1;
       if (len > 0) {
-        rpqName = new String(data, 11, len, "CP1047");
+        rpqName = new String(data, 11, len, CharsetHelper.getCharset());
       } else {
         rpqName = "";
       }

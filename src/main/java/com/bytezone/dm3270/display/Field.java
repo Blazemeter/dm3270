@@ -1,12 +1,14 @@
 package com.bytezone.dm3270.display;
 
 import com.bytezone.dm3270.attributes.StartFieldAttribute;
+import com.bytezone.dm3270.utilities.CharsetHelper;
 
 import java.io.UnsupportedEncodingException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -161,7 +163,7 @@ public class Field implements Iterable<ScreenPosition> {
   public void setText(String text) {
     try {
       erase();                                     // sets the field to modified
-      setText(text.getBytes("CP1047"));
+      setText(text.getBytes(CharsetHelper.getCharset()));
     } catch (UnsupportedEncodingException e) {
       e.printStackTrace();
     }

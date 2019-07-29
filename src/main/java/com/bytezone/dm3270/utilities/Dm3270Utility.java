@@ -6,8 +6,6 @@ public class Dm3270Utility {
 
   public static final int[] EBC_2_ASC = new int[256];
 
-  private static final String EBCDIC = "CP1047";
-
   private static final int LINESIZE = 16;
 
   static {
@@ -17,7 +15,7 @@ public class Dm3270Utility {
     }
 
     try {
-      String s = new String(values, EBCDIC);
+      String s = new String(values, CharsetHelper.getCharset());
       char[] chars = s.toCharArray();
       for (int i = 0; i < 256; i++) {
         int val = chars[i];
@@ -37,7 +35,7 @@ public class Dm3270Utility {
       if (offset + length > buffer.length) {
         length = buffer.length - offset - 1;
       }
-      return new String(buffer, offset, length, EBCDIC);
+      return new String(buffer, offset, length, CharsetHelper.getCharset());
     } catch (UnsupportedEncodingException e) {
       e.printStackTrace();
       return "FAIL";
@@ -103,7 +101,7 @@ public class Dm3270Utility {
             if (val < 0x40 || val == 0xFF) {
               textLine.append('.');
             } else {
-              textLine.append(new String(b, ptr + linePtr, 1, EBCDIC));
+              textLine.append(new String(b, ptr + linePtr, 1, CharsetHelper.getCharset()));
             }
           } else if (val < 0x20 || val >= 0xF0) {
             textLine.append('.');

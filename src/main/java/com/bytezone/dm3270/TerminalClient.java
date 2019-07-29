@@ -10,6 +10,8 @@ import com.bytezone.dm3270.display.ScreenChangeListener;
 import com.bytezone.dm3270.display.ScreenDimensions;
 import com.bytezone.dm3270.display.ScreenPosition;
 import com.bytezone.dm3270.streams.TelnetState;
+import com.bytezone.dm3270.utilities.Charset;
+import com.bytezone.dm3270.utilities.CharsetHelper;
 import com.bytezone.dm3270.utilities.Site;
 import java.awt.Point;
 import java.util.Iterator;
@@ -42,6 +44,12 @@ public class TerminalClient {
     telnetState.setDoDeviceType(model);
     screen = new Screen(new ScreenDimensions(24, 80), alternateScreenDimensions, telnetState);
   }
+
+  public TerminalClient(int model, ScreenDimensions alternateScreenDimensions, Charset charset) {
+    this(model, alternateScreenDimensions);
+    CharsetHelper.setCharset(charset);
+  }
+
 
   /**
    * Sets whether the emulated terminal supports extended protocol or not.

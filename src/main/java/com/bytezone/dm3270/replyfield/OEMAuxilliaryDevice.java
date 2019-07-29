@@ -1,6 +1,7 @@
 package com.bytezone.dm3270.replyfield;
 
 import com.bytezone.dm3270.structuredfields.StructuredField;
+import com.bytezone.dm3270.utilities.CharsetHelper;
 
 import java.io.UnsupportedEncodingException;
 
@@ -20,8 +21,8 @@ public class OEMAuxilliaryDevice extends QueryReplyField {
     try {
       flags = data[2];
       refID = data[3];
-      deviceType = new String(data, 4, 8, "CP1047").trim();
-      userName = new String(data, 12, 8, "CP1047").trim();
+      deviceType = new String(data, 4, 8, CharsetHelper.getCharset()).trim();
+      userName = new String(data, 12, 8, CharsetHelper.getCharset()).trim();
     } catch (UnsupportedEncodingException e) {
       e.printStackTrace();
     }
