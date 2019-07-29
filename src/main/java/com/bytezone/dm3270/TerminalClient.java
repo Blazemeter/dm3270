@@ -141,20 +141,17 @@ public class TerminalClient {
   public void setFieldTextByLabel(String lbl, String text) {
     Field field = findFieldPositionByLabel(lbl);
     if (field == null) {
+      field = setLabelWithoutFields(lbl, text);
       setLabelWithoutFields(lbl, text);
-    } else {
-      setFieldText(field, text);
     }
+    setFieldText(field, text);
   }
 
-  private void setLabelWithoutFields(String label, String text) {
+  private Field setLabelWithoutFields(String label, String text) {
     String screenText = getScreenText();
     int labelPos = screenText.indexOf(label);
     int finalPos = screenText.indexOf(buildBlankString(text.length()), labelPos);
-    Field field = new Field(screen, Collections.singletonList(new ScreenPosition(finalPos, null)));
-    field.setText(text);
-    screen.getScreenCursor().moveTo(finalPos + text.length());
-
+    return new Field(screen, Collections.singletonList(new ScreenPosition(finalPos, null)));
   }
 
   private String buildBlankString(int length) {
