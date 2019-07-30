@@ -8,15 +8,13 @@ import com.bytezone.dm3270.extended.SscpLuDataCommand;
 import com.bytezone.dm3270.orders.BufferAddress;
 import com.bytezone.dm3270.orders.Order;
 import com.bytezone.dm3270.structuredfields.SetReplyModeSF;
-
 import java.util.List;
 
 public class ScreenPacker {
 
   private final byte[] buffer = new byte[8192];
-
-  private Pen pen;
   private final FieldManager fieldManager;
+  private Pen pen;
 
   public ScreenPacker(Pen pen, FieldManager fieldManager) {
     this.pen = pen;
@@ -27,22 +25,23 @@ public class ScreenPacker {
       boolean readModifiedAll, boolean sscpLuData) {
     // pack the AID
     int ptr = 0;
+
     if (!sscpLuData) {
-      buffer[ptr++] = currentAID;               // whatever key was pressed
+      // pack the cursor address
+      buffer[ptr++] = currentAID;
+      BufferAddress ba = new BufferAddress(cursorLocation);
+      ptr = ba.packAddress(buffer, ptr);
     }
 
     // PA keys and the CLR key only return the AID byte
     if (!readModifiedAll) {
       if (currentAID == AIDCommand.AID_PA1 || currentAID == AIDCommand.AID_PA2
           || currentAID == AIDCommand.AID_PA3 || currentAID == AIDCommand.AID_CLEAR) {
+        if (sscpLuData) {
+          buffer[ptr++] = currentAID;               // whatever key was pressed
+        }
         return new AIDCommand(buffer, 0, ptr);
       }
-    }
-
-    if (!sscpLuData) {
-      // pack the cursor address
-      BufferAddress ba = new BufferAddress(cursorLocation);
-      ptr = ba.packAddress(buffer, ptr);
     }
 
     if (!fieldManager.getFields().isEmpty()) {
