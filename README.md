@@ -1,35 +1,41 @@
-# dm3270-lib
+# dm3270
 
-This is a trimmed down version of the [dm3270 emulator](https://github.com/dmolony/dm3270) to be used as TN3270 client library.
+Pure Java TN3270 terminal client library.
 
-In particular it removes all references to JavaFX (which is not required to use code as lib and is not included by default in some [OpenJDK](http://openjdk.java.net/) distributions), and keeps only logic for simple terminal interaction.
-Additionally it includes some basic refactor (not too deep refactor to keep some traceability to original code) to simplify code. 
+## Loki Network Recording
 
-## Usage
+Optional Loki TCP recording captures raw TN3270 network traffic for offline replay with the OpenLegacy Loki player.
 
-To use the library is required [JRE8+](http://www.oracle.com/technetwork/java/javase/downloads/jre8-downloads-2133155.html).
+### API
 
-To use the emulator as maven dependency include in `pom.xml`:
+Configure recording **before** calling `connect()`:
 
-```xml
-  <dependency>
-      <groupId>com.github.blazemeter</groupId>
-      <artifactId>dm3270</artifactId>
-      <version>0.15-lib-lib</version>
-  </dependency>
+```java
+TerminalClient client = new TerminalClient(2, new ScreenDimensions(24, 80));
+client.setRecordingFile("/tmp/session.json");  // null or empty = disabled (default)
+client.setRecordingSsl(false);                 // true when using an SSL SocketFactory
+client.connect("mainframe.example.com", 623);
+// ... use the session ...
+client.disconnect();                           // writes the Loki JSON file
 ```
 
->Check latest version in [releases](https://github.com/blazemeter/xtn5250/releases).
+When recording is enabled, a **WARN** log is emitted: `TN3270 network traffic is being recorded to: {file}`.
 
-And then use provided API. An example of such usage can be found in [TerminalClientTest](src/test/java/com/bytezone/dm3270/TerminalClientTest.java).
+### Output format
+
+The file is a Loki `NetworkTrace` JSON document with `backendSolution` set to `MF_SCREENS_OL`. It can be replayed with `SingleSequentialTpcPlayerVertical` or `TcpPlayersControllerVerticle` from `loki-tcp-player`.
+
+### Notes
+
+- Recording starts at `connect()` and is flushed on `disconnect()`.
+- `setRecordingFile()` / `setRecordingSsl()` throw `IllegalStateException` if called after `connect()`.
+- Sniffy instrumentation is JVM-global; avoid concurrent recording sessions in the same JVM.
+- Match SSL settings between recording and replay (`setRecordingSsl` must reflect the actual socket factory).
 
 ## Build
 
-To build the project is required [JDK8+](http://www.oracle.com/technetwork/java/javase/downloads/jdk8-downloads-2133151.html), [maven](https://maven.apache.org/) 3.3+.
+```bash
+./gradlew build
+```
 
-Then just run `mvn clean install` and the library will be built and installed in the local maven repository.
-
-## Release
-
-To release the project, define the version to be released by checking included changes since last release and following [semantic versioning](https://semver.org/). 
-Then, create a [release](https://github.com/blazemeter/dm3270/releases) (including `v` as prefix and `-lib` as suffix of the version, e.g. `v0.1-lib`), this will trigger a Travis build which will publish the jars to the created github release.
+Requires OpenLegacy Artifactory credentials (`ARTIFACTORY_OL_OPS_USER`, `ARTIFACTORY_OL_OPS_PASSWORD`) for the `loki-tcp-recorder` dependency.
